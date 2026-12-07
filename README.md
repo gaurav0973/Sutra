@@ -20,7 +20,7 @@
 
 **Sutra** (Sanskrit for *"thread"*) is a full-stack AI research assistant that goes beyond simple chatbots. It uses a **LangGraph agentic architecture** where an AI agent can autonomously decide to invoke research tools — web search, deep research, website extraction, sitemap mapping, and website crawling — to provide grounded, real-world-accurate answers.
 
-The application features **real-time token streaming**, persistent conversation history, and a beautifully designed dark-themed UI inspired by rope and thread aesthetics.
+The application features **real-time token streaming**, persistent conversation history, and a UI built on the ChaiUI design system, with dark and light themes.
 
 ---
 
@@ -37,6 +37,15 @@ The application features **real-time token streaming**, persistent conversation 
 - **Conversation Persistence** — Full conversation history stored in PostgreSQL via Prisma ORM
 - **Authentication** — User authentication and session management with Clerk
 - **Rich Markdown Rendering** — AI responses rendered with GitHub Flavored Markdown, including code blocks, tables, and more
+
+## Planned features
+
+Not available yet:
+
+- **Branching conversations**
+- **Thread search**
+- **Bookmarks**
+
 ---
 
 ## 🏗️ Architecture
@@ -63,7 +72,9 @@ The application features **real-time token streaming**, persistent conversation 
 Sutra/
 ├── app/
 │   ├── (auth)/
-│   │   └── sign-in/             # Clerk sign-in page
+│   │   ├── sign-in/             # Clerk sign-in page
+│   │   ├── sign-up/             # Clerk sign-up page
+│   │   └── layout.tsx           # Shared auth layout
 │   ├── api/
 │   │   ├── chat/
 │   │   │   └── route.ts         # POST /api/chat — streaming AI endpoint
@@ -90,7 +101,7 @@ Sutra/
 │   │   ├── sidebar.tsx          # Conversation history sidebar
 │   │   ├── streaming-indicator.tsx  # Typing indicator animation
 │   │   └── welcome-screen.tsx   # New chat welcome view
-│   └── ui/                      # Shadcn UI components
+│   └── ui/                      # ChaiUI components
 │
 ├── features/
 │   ├── ai/
@@ -99,16 +110,11 @@ Sutra/
 │   │   ├── tools/
 │   │   │   └── travily/
 │   │   │       ├── index.ts     # Tavily client setup
+│   │   │       ├── research.ts  # Starts a research job and waits for it
 │   │   │       └── tools.ts     # 5 Tavily tool definitions
 │   │   ├── call-model.ts        # Agent node — invokes LLM with tools
 │   │   ├── graph.ts             # LangGraph StateGraph definition
 │   │   └── system-prompt.ts     # System prompt (markdown formatting rules)
-│   ├── auth/
-│   │   └── action.ts            # Auth helpers (get user, onboard to DB)
-│   ├── conversation/
-│   │   └── action.ts            # Conversation queries & ownership checks
-│   └── message/
-│       └── action.ts            # Message CRUD & LangGraph format conversion
 │
 ├── lib/
 │   ├── db.ts                    # Prisma client singleton

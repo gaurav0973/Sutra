@@ -1,6 +1,7 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
+import { useSyncExternalStore } from "react";
 import { ChatInput } from "./chat-input";
 
 interface WelcomeScreenProps {
@@ -23,14 +24,18 @@ function getGreeting(): string {
     return "evening";
 }
 
+const subscribe = () => () => {};
+// The server does not know the reader's local time.
+const getServerGreeting = () => null;
+
 export function WelcomeScreen({
     inputValue,
     onInputChange,
     onSend,
     isStreaming,
 }: WelcomeScreenProps) {
-    const greeting = getGreeting();
-    const { user } = useUser();
+    const greeting = useSyncExternalStore(subscribe, getGreeting, getServerGreeting);
+    const { user, isLoaded } = useUser();
     const displayName = user?.firstName || "friend";
 
     return (
@@ -38,7 +43,13 @@ export function WelcomeScreen({
             <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-4 py-8">
                 <div className="mb-8 space-y-3 text-center">
                     <h1 className="text-2xl font-medium sm:text-3xl">
-                        Good {greeting}, <span className="highlight">{displayName}</span>
+                        {greeting && isLoaded ? (
+                            <>
+                                Good {greeting}, <span className="highlight">{displayName}</span>
+                            </>
+                        ) : (
+                            "Welcome"
+                        )}
                     </h1>
                     <p className="text-base text-neutral-700 dark:text-neutral-400">
                         Weave a new thread: ask a question, shape an idea, or explore a thought.

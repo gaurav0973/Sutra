@@ -1,6 +1,7 @@
 import { tool } from "@langchain/core/tools";
 import {z} from "zod"
 import { tvlyClient } from "./index";
+import { runResearch } from "./research";
 
 /**
  * Websearch tool
@@ -24,8 +25,8 @@ export const webSearchTool = tool(
  *      - research a topic in depth
  */
 export const researchTool = tool(
-    async ({ query }) => {
-        return await tvlyClient.research(query);
+    async ({ query }, config) => {
+        return await runResearch(tvlyClient, query, { signal: config?.signal });
     },
     {
         name: "research",

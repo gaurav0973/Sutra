@@ -5,6 +5,11 @@ import { createPortal } from 'react-dom'
 
 import { cn } from '@/lib/utils'
 
+// False on the server and during hydration, true afterwards.
+const subscribeNoop = () => () => {}
+const onClient = () => true
+const onServer = () => false
+
 /**
  * A modal panel, portalled to <body> so no header blur or card transform can
  * clip it. Escape and the backdrop close it (unless `busy`), Tab stays
@@ -36,13 +41,14 @@ function Dialog({
   const titleId = React.useId()
   const bodyId = React.useId()
   const panel = React.useRef<HTMLDivElement>(null)
-  const [mounted, setMounted] = React.useState(false)
+  const mounted = React.useSyncExternalStore(subscribeNoop, onClient, onServer)
   const busyRef = React.useRef(busy)
   const closeRef = React.useRef(onClose)
-  busyRef.current = busy
-  closeRef.current = onClose
 
-  React.useEffect(() => setMounted(true), [])
+  React.useEffect(() => {
+    busyRef.current = busy
+    closeRef.current = onClose
+  })
 
   React.useEffect(() => {
     if (!open) return

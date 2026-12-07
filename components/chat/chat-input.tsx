@@ -30,7 +30,9 @@ export function ChatInput({
         }
     }, [value]);
 
-    function handleKeyDown(e: React.KeyboardEvent) {
+    function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+        // While an input method is composing, Enter picks a word.
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
         if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
             onSend();

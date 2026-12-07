@@ -13,16 +13,31 @@ import { Card, CardBody, CardText, CardTitle } from "@/components/ui/card";
 
 const features = [
     {
+        title: "Web research",
+        description: "Sutra can search the web, read pages and research a topic in depth when your question needs it.",
+    },
+    {
+        title: "Live responses",
+        description: "Replies appear as they are written, with headings, tables and code blocks.",
+    },
+    {
+        title: "Saved threads",
+        description: "Every conversation is saved, so you can return to it and carry on where you left off.",
+    },
+];
+
+const upcoming = [
+    {
         title: "Branching conversations",
-        description: "Fork prompts and explore different lines of reasoning. Never lose track of your creative branches.",
+        description: "Fork a prompt and explore different lines of reasoning side by side.",
     },
     {
-        title: "Semantic research",
-        description: "Enriched search queries ground AI responses with real-world accuracy from live web intelligence.",
+        title: "Thread search",
+        description: "Find an earlier conversation by what was said in it.",
     },
     {
-        title: "Organized workspace",
-        description: "Store conversations in workspaces, search past threads, and bookmark critical knowledge.",
+        title: "Bookmarks",
+        description: "Keep the answers you want to come back to.",
     },
 ];
 
@@ -56,8 +71,8 @@ export default function HomePage() {
                         A thread connecting ideas
                     </h1>
                     <p className="mt-6 max-w-2xl text-base text-neutral-700 md:text-xl dark:text-neutral-400">
-                        Step into a <span className="highlight">non-linear chat space</span>. Explore branching paths,
-                        recall contexts, and build a connected library of your intelligence.
+                        Chat with an assistant that can <span className="highlight">research the web</span>, and keep
+                        every conversation as a thread you can return to.
                     </p>
                     <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
                         <Button asChild variant="solid">
@@ -78,6 +93,25 @@ export default function HomePage() {
                     </h2>
                     <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
                         {features.map((feature) => (
+                            <Card key={feature.title}>
+                                <CardBody className="p-5">
+                                    <CardTitle>{feature.title}</CardTitle>
+                                    <CardText className="line-clamp-none text-sm">{feature.description}</CardText>
+                                </CardBody>
+                            </Card>
+                        ))}
+                    </div>
+                </section>
+
+                <section aria-labelledby="upcoming-title">
+                    <h2 id="upcoming-title" className="mt-16 text-2xl font-medium sm:mt-20 sm:text-[30px]">
+                        Coming soon
+                    </h2>
+                    <p className="mt-2 text-gray-600 sm:text-lg dark:text-gray-300">
+                        Planned for a future release, and not available yet.
+                    </p>
+                    <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-3">
+                        {upcoming.map((feature) => (
                             <Card key={feature.title}>
                                 <CardBody className="p-5">
                                     <CardTitle>{feature.title}</CardTitle>

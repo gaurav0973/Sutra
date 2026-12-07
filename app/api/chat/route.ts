@@ -76,19 +76,37 @@ export async function POST(req: NextRequest) {
             data: { updatedAt: new Date() },
         });
 
+        // Aborted when the browser goes away: closed tab, or another thread.
+        const abort = new AbortController();
+        if (req.signal.aborted) abort.abort();
+        else req.signal.addEventListener("abort", () => abort.abort(), { once: true });
+
         const stream = new ReadableStream({
             async start(controller) {
                 const encoder = new TextEncoder();
                 let fullAssistantContent = "";
 
+                const send = (data: object) => {
+                    if (abort.signal.aborted) return;
+                    controller.enqueue(encoder.encode(JSON.stringify(data) + "\n"));
+                };
+
+                // Runs for complete and interrupted replies alike.
+                const saveReply = async () => {
+                    if (fullAssistantContent.trim().length === 0) return;
+                    await prisma.message.create({
+                        data: {
+                            conversationId,
+                            role: Role.ASSISTANT,
+                            content: fullAssistantContent,
+                        },
+                    });
+                };
+
                 try {
                     // 1. If it's a new conversation, stream the conversationId first
                     if (isNewConversation) {
-                        controller.enqueue(
-                            encoder.encode(
-                                JSON.stringify({ conversationId }) + "\n"
-                            )
-                        );
+                        send({ conversationId });
                     }
 
                     // Fetch all messages for the current conversation to provide complete context
@@ -107,10 +125,11 @@ export async function POST(req: NextRequest) {
                         {
                             messages: formattedMessages,
                         },
-                        { version: "v2" },
+                        { version: "v2", signal: abort.signal },
                     );
 
                     for await (const event of eventStream) {
+                        if (abort.signal.aborted) break;
                         if (
                             event.event === "on_chat_model_stream" &&
                             event.data?.chunk?.content
@@ -118,42 +137,31 @@ export async function POST(req: NextRequest) {
                             const token = event.data.chunk.content;
                             if (typeof token === "string" && token.length > 0) {
                                 fullAssistantContent += token;
-                                controller.enqueue(
-                                    encoder.encode(
-                                        JSON.stringify({ token }) + "\n",
-                                    ),
-                                );
+                                send({ token });
                             }
                         }
                     }
 
-                    // 3. Save Assistant Message to Database
-                    if (fullAssistantContent.trim().length > 0) {
-                        await prisma.message.create({
-                            data: {
-                                conversationId,
-                                role: Role.ASSISTANT,
-                                content: fullAssistantContent,
-                            },
-                        });
-                    }
-
-                    // Signal end of stream
-                    controller.enqueue(
-                        encoder.encode(JSON.stringify({ done: true }) + "\n"),
-                    );
                 } catch (error) {
-                    console.error("Streaming error:", error);
-                    controller.enqueue(
-                        encoder.encode(
-                            JSON.stringify({
-                                error: "An error occurred while generating the response.",
-                            }) + "\n",
-                        ),
-                    );
+                    if (!abort.signal.aborted) {
+                        console.error("Streaming error:", error);
+                        send({ error: "An error occurred while generating the response." });
+                    }
                 } finally {
-                    controller.close();
+                    try {
+                        // 3. Save Assistant Message to Database
+                        await saveReply();
+                        send({ done: true });
+                    } catch (error) {
+                        console.error("Failed to save reply:", error);
+                        send({ error: "The response could not be saved." });
+                    }
+                    // A cancelled stream is already closed.
+                    if (!abort.signal.aborted) controller.close();
                 }
+            },
+            cancel() {
+                abort.abort();
             },
         });
 

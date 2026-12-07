@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +37,20 @@ export function Sidebar({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
+    const drawerRef = useRef<HTMLElement>(null);
+
+    // Move focus into the phone drawer, and give it back on close.
+    useEffect(() => {
+        if (!mobileOpen) return;
+        const opener = document.activeElement as HTMLElement | null;
+        // The drawer is still hidden on the first frame of its transition.
+        const timer = window.setTimeout(() => drawerRef.current?.focus(), 50);
+        return () => {
+            window.clearTimeout(timer);
+            opener?.focus();
+        };
+    }, [mobileOpen]);
+
     function closeDialog() {
         setPending(null);
         setError(null);
@@ -59,6 +73,8 @@ export function Sidebar({
             )}
 
             <aside
+                ref={drawerRef}
+                tabIndex={-1}
                 aria-label="Threads"
                 onKeyDown={(e) => e.key === "Escape" && onCloseMobile()}
                 className={cn(

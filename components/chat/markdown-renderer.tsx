@@ -13,18 +13,6 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
             <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={{
-                    code({ className, children, ...props }) {
-                        const isBlock = !!className;
-                        if (isBlock) {
-                            return (
-                                <code className={className} {...props}>
-                                    {children}
-                                </code>
-                            );
-                        }
-                        return <code {...props}>{children}</code>;
-                    },
-
                     table({ children }) {
                         return (
                             <div className="overflow-x-auto">

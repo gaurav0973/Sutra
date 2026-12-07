@@ -1,6 +1,6 @@
 'use client'
 
-import { createContext, use, useCallback, useEffect, useMemo, useState } from 'react'
+import { createContext, use, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 
 type Theme = 'dark' | 'light'
 
@@ -14,8 +14,20 @@ const STORAGE_KEY = 'chaiui-theme'
 
 const ThemeContext = createContext<ThemeState | null>(null)
 
+// The choice made in this tab. It still applies if storage refuses it.
+const chosen = new Map<string, Theme>()
+const listeners = new Set<() => void>()
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
 function readStored(storageKey: string, fallback: Theme): Theme {
-  if (typeof window === 'undefined') return fallback
+  const current = chosen.get(storageKey)
+  if (current) return current
   try {
     const v = localStorage.getItem(storageKey)
     return v === 'light' || v === 'dark' ? v : fallback
@@ -37,14 +49,14 @@ export function ThemeProvider({
   defaultTheme?: Theme
   storageKey?: string
 }) {
-  // The server cannot see localStorage, so start from the default and read
-  // the stored choice after mount. ThemeScript has already set the class,
-  // so nothing flashes in between.
-  const [theme, setThemeState] = useState<Theme>(defaultTheme)
-
-  useEffect(() => {
-    setThemeState(readStored(storageKey, defaultTheme))
-  }, [storageKey, defaultTheme])
+  // The server cannot see localStorage, so it renders the default and the
+  // browser reads the stored choice after hydration. ThemeScript has already
+  // set the class, so nothing flashes in between.
+  const theme = useSyncExternalStore(
+    subscribe,
+    () => readStored(storageKey, defaultTheme),
+    () => defaultTheme,
+  )
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -58,7 +70,8 @@ export function ThemeProvider({
       } catch {
         // Private windows can refuse storage; the theme still applies.
       }
-      setThemeState(next)
+      chosen.set(storageKey, next)
+      listeners.forEach((listener) => listener())
     },
     [storageKey],
   )

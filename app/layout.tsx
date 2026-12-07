@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
     title: "Sutra AI: a thread connecting ideas",
-    description: "Step into a non-linear chat space. Explore branching paths, recall contexts, and build a connected library of your intelligence.",
+    description: "Chat with an assistant that can research the web, and keep every conversation as a thread you can return to.",
 };
 
 // Clerk widgets follow the same tokens, so they match in both themes.
@@ -36,7 +36,7 @@ export default function RootLayout({
                 <ThemeScript />
             </head>
             <body className="min-h-full">
-                <ClerkProvider appearance={clerkAppearance}>
+                <ClerkProvider appearance={clerkAppearance} signInUrl="/sign-in" signUpUrl="/sign-up">
                     <ThemeProvider>{children}</ThemeProvider>
                 </ClerkProvider>
             </body>

@@ -7,25 +7,37 @@ export async function getOrCreateUser() {
         throw new Error("Unauthorized");
     }
 
-    let user = await prisma.user.findUnique({
+    const existing = await prisma.user.findUnique({
         where: { clerkId: clerkUser.id },
     });
+    if (existing) return existing;
 
-    if (!user) {
-        const email = clerkUser.emailAddresses[0]?.emailAddress;
-        if (!email) {
-            throw new Error("Clerk user does not have an email address");
+    const primary = clerkUser.primaryEmailAddress ?? clerkUser.emailAddresses[0];
+    const profile = {
+        name: `${clerkUser.firstName ?? ""} ${clerkUser.lastName ?? ""}`.trim() || clerkUser.username || null,
+        imageUrl: clerkUser.imageUrl || null,
+    };
+    // The email column is required and unique, so accounts that cannot
+    // claim a real address get one derived from their Clerk id.
+    let email = primary?.emailAddress ?? `${clerkUser.id}@no-email.invalid`;
+
+    const owner = primary ? await prisma.user.findUnique({ where: { email } }) : null;
+    if (owner) {
+        // Same person under a new Clerk id (for example, after switching
+        // Clerk instances). Only a verified address proves that.
+        if (primary?.verification?.status === "verified") {
+            return prisma.user.update({
+                where: { id: owner.id },
+                data: { clerkId: clerkUser.id, ...profile },
+            });
         }
-
-        user = await prisma.user.create({
-            data: {
-                clerkId: clerkUser.id,
-                email,
-                name: `${clerkUser.firstName ?? ""} ${clerkUser.lastName ?? ""}`.trim() || clerkUser.username || null,
-                imageUrl: clerkUser.imageUrl || null,
-            },
-        });
+        email = `${clerkUser.id}@no-email.invalid`;
     }
 
-    return user;
+    // upsert: two first requests at once must not both insert.
+    return prisma.user.upsert({
+        where: { clerkId: clerkUser.id },
+        update: {},
+        create: { clerkId: clerkUser.id, email, ...profile },
+    });
 }

@@ -1,19 +1,16 @@
-import { llm } from "./client";
+import { llmWithTools } from "./client";
 import { SYSTEM_PROMPT } from "./system-prompt";
-import { researchTool, webpageCrawlTool, webpageExtractTool, webpageMapTool, webSearchTool } from "./tools/travily/tools";
 import { SystemMessage } from "@langchain/core/messages";
+import type { MessagesAnnotation } from "@langchain/langgraph";
+import type { RunnableConfig } from "@langchain/core/runnables";
 
-
-export async function callModel(state:any) {
-    // console.log("calling an llm...");
-
+export async function callModel(state: typeof MessagesAnnotation.State, config?: RunnableConfig) {
+    // config carries the abort signal to the model request.
     const response = await llmWithTools.invoke([
         new SystemMessage(SYSTEM_PROMPT),
         ...state.messages,
-    ]);
+    ], config);
     return {
         messages: [response],
     };
 }
-export const tools = [webSearchTool, webpageMapTool, webpageExtractTool, researchTool, webpageCrawlTool]
-export const llmWithTools = llm.bindTools(tools);

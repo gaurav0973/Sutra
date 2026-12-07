@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Backdrop } from "@/components/backdrop";
 import { ChatLayout } from "@/components/chat/chat-layout";
@@ -22,11 +22,15 @@ interface ChatClientProps {
     initialMessages?: Message[];
 }
 
+// Stable defaults: a fresh [] on every render would look like new props.
+const noConversations: Conversation[] = [];
+const noMessages: Message[] = [];
+
 export default function ChatClient({
     userId,
-    initialConversations = [],
+    initialConversations = noConversations,
     activeConversationId = null,
-    initialMessages = [],
+    initialMessages = noMessages,
 }: ChatClientProps) {
     const router = useRouter();
     const [input, setInput] = useState("");
@@ -37,15 +41,41 @@ export default function ChatClient({
     const [conversations, setConversations] = useState<Conversation[]>(initialConversations);
     const [activeConvId, setActiveConvId] = useState<string | null>(activeConversationId);
 
-    // Sync state with props upon navigation/rerendering
+    // The reply being streamed, and the thread it belongs to.
+    const streamRef = useRef<{ controller: AbortController; conversationId: string | null } | null>(null);
+
+    const stopStream = useCallback(() => {
+        streamRef.current?.controller.abort();
+        streamRef.current = null;
+        setIsStreaming(false);
+    }, []);
+
+    // Leaving the page stops the reply. pagehide covers navigating away, when
+    // the browser may otherwise keep the request running.
     useEffect(() => {
+        const abort = () => streamRef.current?.controller.abort();
+        window.addEventListener("pagehide", abort);
+        return () => {
+            window.removeEventListener("pagehide", abort);
+            abort();
+        };
+    }, []);
+
+    // Take new conversations from the server during render, not in an effect.
+    const [serverConversations, setServerConversations] = useState(initialConversations);
+    if (serverConversations !== initialConversations) {
+        setServerConversations(initialConversations);
         setConversations(initialConversations);
-    }, [initialConversations]);
+    }
 
     useEffect(() => {
+        const stream = streamRef.current;
+        // Reopening the thread that is still replying keeps the live messages.
+        if (stream && activeConversationId && stream.conversationId === activeConversationId) return;
+        stopStream();
         setActiveConvId(activeConversationId);
         setMessages(initialMessages);
-    }, [activeConversationId, initialMessages]);
+    }, [activeConversationId, initialMessages, stopStream]);
 
     const handleDeleteConversation = useCallback(
         async (convId: string): Promise<boolean> => {
@@ -56,6 +86,7 @@ export default function ChatClient({
                 if (res.ok) {
                     setConversations((prev) => prev.filter((c) => c.id !== convId));
                     if (activeConvId === convId) {
+                        stopStream();
                         setActiveConvId(null);
                         setMessages([]);
                         router.push(`/chat/${userId}`);
@@ -67,7 +98,7 @@ export default function ChatClient({
                 return false;
             }
         },
-        [activeConvId, router, userId]
+        [activeConvId, router, userId, stopStream]
     );
 
     const sendMessage = useCallback(async () => {
@@ -82,6 +113,11 @@ export default function ChatClient({
         const currentInput = input;
         setInput("");
         setIsStreaming(true);
+
+        const stream = { controller: new AbortController(), conversationId: activeConvId };
+        streamRef.current = stream;
+        // False once the user has moved to another thread.
+        const isCurrent = () => streamRef.current === stream;
 
         // Add empty assistant message that will be streamed into
         setMessages((prev) => [
@@ -99,6 +135,7 @@ export default function ChatClient({
                     message: currentInput,
                     conversationId: activeConvId,
                 }),
+                signal: stream.controller.signal,
             });
 
             if (!res.ok) {
@@ -113,7 +150,7 @@ export default function ChatClient({
 
             while (true) {
                 const { done, value } = await reader.read();
-                if (done) break;
+                if (done || !isCurrent()) break;
 
                 buffer += decoder.decode(value, { stream: true });
 
@@ -134,6 +171,7 @@ export default function ChatClient({
                         // Sync dynamic conversation ID creation
                         if (parsed.conversationId) {
                             const newId = parsed.conversationId;
+                            stream.conversationId = newId;
                             setActiveConvId(newId);
                             // Update browser URL silently
                             window.history.pushState(null, "", `/chat/${userId}?c=${newId}`);
@@ -182,6 +220,8 @@ export default function ChatClient({
                 }
             }
         } catch {
+            // An abort lands here too; the screen now shows something else.
+            if (!isCurrent()) return;
             setMessages((prev) => {
                 const updated = [...prev];
                 const lastMsg = updated[updated.length - 1];
@@ -195,7 +235,10 @@ export default function ChatClient({
                 return updated;
             });
         } finally {
-            setIsStreaming(false);
+            if (isCurrent()) {
+                streamRef.current = null;
+                setIsStreaming(false);
+            }
         }
     }, [input, isStreaming, activeConvId, userId]);
 

@@ -1,10 +1,12 @@
 import { MessagesAnnotation, StateGraph } from "@langchain/langgraph";
+import type { AIMessage } from "@langchain/core/messages";
 import {callModel} from "./call-model"
 import { toolNode } from "./client";
 
-function shouldContinue(state:any) {
+function shouldContinue(state: typeof MessagesAnnotation.State) {
     console.log("\nChecking if tool should be called...\n");
-    const lastMessage = state.messages.at(-1);
+    // Only the agent node leads here, so the last message is the model's.
+    const lastMessage = state.messages.at(-1) as AIMessage;
     if (lastMessage.tool_calls?.length) {
         console.log("🛠 Tool Call Detected");
         return "tools";
@@ -17,7 +19,6 @@ const workflow = new StateGraph(MessagesAnnotation)
     .addNode("agent", callModel)
     .addNode("tools", toolNode)
     .addEdge("__start__", "agent")
-    .addEdge("agent", "__end__")
     .addEdge("tools", "agent")
     .addConditionalEdges("agent", shouldContinue);
 
