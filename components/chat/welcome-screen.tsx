@@ -2,8 +2,6 @@
 
 import { useUser } from "@clerk/nextjs";
 import { ChatInput } from "./chat-input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 
 interface WelcomeScreenProps {
     inputValue: string;
@@ -12,11 +10,17 @@ interface WelcomeScreenProps {
     isStreaming: boolean;
 }
 
+const prompts = [
+    "Plan my week with focused deep-work blocks.",
+    "Summarize this project into a one-page brief.",
+    "Draft a launch checklist for my app.",
+];
+
 function getGreeting(): string {
     const hour = new Date().getHours();
-    if (hour < 12) return "Morning";
-    if (hour < 17) return "Afternoon";
-    return "Evening";
+    if (hour < 12) return "morning";
+    if (hour < 17) return "afternoon";
+    return "evening";
 }
 
 export function WelcomeScreen({
@@ -27,42 +31,20 @@ export function WelcomeScreen({
 }: WelcomeScreenProps) {
     const greeting = getGreeting();
     const { user } = useUser();
-    const displayName = user?.firstName || "Friend";
-    const prompts = [
-        "Plan my week with focused deep-work blocks.",
-        "Summarize this project into a one-page brief.",
-        "Draft a launch checklist for my app.",
-    ];
+    const displayName = user?.firstName || "friend";
 
     return (
-        <div className="flex flex-1 flex-col items-center justify-center px-4 py-8">
-            <div className="mb-6 text-center flex flex-col items-center">
-                {/* Compass rose logo */}
-                <div className="sutra-logo-mark mb-4">
-                    <span className="text-4xl text-accent">✦</span>
-                    <div className="sutra-logo-orbit" />
+        <div className="flex-1 overflow-y-auto">
+            <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-4 py-8">
+                <div className="mb-8 space-y-3 text-center">
+                    <h1 className="text-2xl font-medium sm:text-3xl">
+                        Good {greeting}, <span className="highlight">{displayName}</span>
+                    </h1>
+                    <p className="text-base text-neutral-700 dark:text-neutral-400">
+                        Weave a new thread: ask a question, shape an idea, or explore a thought.
+                    </p>
                 </div>
 
-                <Badge variant="rope" className="mb-3">
-                    A thread connecting ideas
-                </Badge>
-
-                {/* Greeting */}
-                <h1 className="text-[32px] sm:text-[36px] font-semibold leading-[1.2] tracking-[-0.02em] text-foreground">
-                    Good {greeting},{" "}
-                    <span className="bg-gradient-to-r from-accent via-[#D4B59D] to-accent bg-clip-text text-transparent">
-                        {displayName}
-                    </span>
-                </h1>
-                <p className="mt-3 text-sm leading-normal text-muted-foreground max-w-md">
-                    Weave a new thread — ask a question, shape an idea, or explore a thought.
-                </p>
-
-                {/* Rope divider */}
-                <div className="rope-divider w-24 mx-auto mt-4" />
-            </div>
-
-            <div className="w-full max-w-3xl">
                 <ChatInput
                     value={inputValue}
                     onChange={onInputChange}
@@ -70,20 +52,16 @@ export function WelcomeScreen({
                     isStreaming={isStreaming}
                 />
 
-                {/* Prompt suggestions using shadcn Card component */}
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     {prompts.map((prompt) => (
-                        <Card
+                        <button
                             key={prompt}
+                            type="button"
                             onClick={() => onInputChange(prompt)}
-                            className="prompt-card border-border cursor-pointer transition-all hover:-translate-y-0.5"
+                            className="card-chai p-4 text-left text-sm leading-relaxed text-muted-foreground hover:text-foreground sm:opacity-90 sm:hover:opacity-100 sm:focus-visible:opacity-100"
                         >
-                            <CardContent className="p-0">
-                                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                                    {prompt}
-                                </p>
-                            </CardContent>
-                        </Card>
+                            {prompt}
+                        </button>
                     ))}
                 </div>
             </div>

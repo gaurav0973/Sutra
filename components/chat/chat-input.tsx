@@ -1,9 +1,8 @@
 "use client";
 
-import { SendHorizonal } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 interface ChatInputProps {
     value: string;
@@ -39,46 +38,33 @@ export function ChatInput({
     }
 
     return (
-        <div className="chat-input-container">
-            <div className="px-4 pt-3 pb-1.5">
-                <textarea
-                    ref={textareaRef}
-                    value={value}
-                    onChange={(e) => onChange(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder={placeholder}
-                    disabled={isStreaming}
-                    rows={1}
-                    className="min-h-10 w-full resize-none bg-transparent px-0.5 text-sm leading-normal text-foreground placeholder:text-muted-foreground/50 outline-none disabled:opacity-50"
-                    style={{ maxHeight: "200px" }}
-                />
-            </div>
+        <div className="card-chai focus-within:border-card-edge-hover focus-within:ring-[3px] focus-within:ring-ring/30">
+            <textarea
+                ref={textareaRef}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder={placeholder}
+                aria-label="Message"
+                disabled={isStreaming}
+                rows={1}
+                className="block max-h-[200px] min-h-12 w-full resize-none bg-transparent px-4 pt-3 text-base leading-normal outline-none placeholder:text-muted-foreground disabled:opacity-50 sm:text-sm"
+            />
 
-            <div className="flex items-center justify-between gap-2 border-t border-border/40 px-3 pb-2.5 pt-2">
-                {/* Model badge using shadcn Badge component */}
-                <Badge variant="rope" className="font-sans">
-                    <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
-                    Sutra · Fast
-                </Badge>
-
-                <span className="hidden text-[11px] text-muted-foreground/50 sm:inline">
-                    Enter to send · Shift+Enter for newline
+            <div className="flex items-center justify-between gap-2 px-3 pb-3">
+                <span className="pl-1 text-xs text-muted-foreground">Sutra · Fast</span>
+                <span className="ml-auto text-xs text-muted-foreground max-sm:hidden">
+                    Enter to send, Shift+Enter for a new line
                 </span>
-
                 <Button
                     type="button"
-                    size="icon-sm"
+                    variant="solid"
+                    size="icon"
                     onClick={onSend}
                     disabled={isStreaming || !value.trim()}
-                    className="rounded-lg transition-all disabled:cursor-not-allowed disabled:opacity-30"
-                    style={{
-                        background: "linear-gradient(135deg, var(--caramel), var(--coffee))",
-                        color: "#F3E9DC",
-                        boxShadow: "0 2px 8px var(--knot-glow)",
-                    }}
-                    title="Send message"
+                    aria-label="Send message"
                 >
-                    <SendHorizonal size={15} />
+                    <ArrowUp />
                 </Button>
             </div>
         </div>

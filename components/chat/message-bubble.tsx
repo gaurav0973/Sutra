@@ -1,7 +1,7 @@
 "use client";
 
 import { MarkdownRenderer } from "./markdown-renderer";
-import { Card, CardContent } from "@/components/ui/card";
+import { StreamingIndicator } from "./streaming-indicator";
 
 export type Message = {
     role: "user" | "assistant";
@@ -14,13 +14,11 @@ interface MessageBubbleProps {
 }
 
 export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
-    const isUser = message.role === "user";
-
-    if (isUser) {
+    if (message.role === "user") {
         return (
             <div className="flex justify-end">
-                <div className="user-message-bubble">
-                    <p className="whitespace-pre-wrap text-sm leading-normal">
+                <div className="max-w-[85%] rounded-xl bg-secondary px-4 py-3 text-secondary-foreground sm:max-w-[75%]">
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
                         {message.content}
                     </p>
                 </div>
@@ -28,17 +26,13 @@ export function MessageBubble({ message, isStreaming }: MessageBubbleProps) {
         );
     }
 
+    if (isStreaming && !message.content) {
+        return <StreamingIndicator />;
+    }
+
     return (
-        <div className="flex justify-start">
-            <div className="max-w-full md:max-w-[90%]">
-                <div className={isStreaming ? "streaming-cursor" : ""}>
-                    <Card className="assistant-message-surface border-border/70 p-0 shadow-none">
-                        <CardContent className="p-4 sm:p-5">
-                            <MarkdownRenderer content={message.content} />
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
+        <div className="card-chai min-w-0 p-4 sm:p-5">
+            <MarkdownRenderer content={message.content} />
         </div>
     );
 }
