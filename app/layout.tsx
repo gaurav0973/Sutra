@@ -1,23 +1,28 @@
-import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
-import { Outfit, JetBrains_Mono } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
+import { ThemeProvider, ThemeScript } from "@/components/theme-provider";
 import "./globals.css";
-import { ClerkProvider } from '@clerk/nextjs'
-
-const outfit = Outfit({
-    subsets: ["latin"],
-    variable: "--font-sans",
-    weight: ["300", "400", "500", "600", "700"],
-});
-
-const jetbrainsMono = JetBrains_Mono({
-    subsets: ["latin"],
-    variable: "--font-mono",
-});
 
 export const metadata: Metadata = {
-    title: "Sutra AI — A Thread Connecting Ideas",
+    title: "Sutra AI: a thread connecting ideas",
     description: "Step into a non-linear chat space. Explore branching paths, recall contexts, and build a connected library of your intelligence.",
+};
+
+// Clerk widgets follow the same tokens, so they match in both themes.
+const clerkAppearance = {
+    variables: {
+        colorPrimary: "var(--primary)",
+        colorPrimaryForeground: "var(--primary-foreground)",
+        colorBackground: "var(--card)",
+        colorForeground: "var(--foreground)",
+        colorMutedForeground: "var(--muted-foreground)",
+        colorInput: "var(--background)",
+        colorInputForeground: "var(--foreground)",
+        colorNeutral: "var(--foreground)",
+        colorDanger: "var(--destructive)",
+        fontFamily: "var(--font-manrope)",
+        borderRadius: "var(--radius)",
+    },
 };
 
 export default function RootLayout({
@@ -26,23 +31,13 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html
-            lang="en"
-            className={cn(
-                "dark h-full antialiased",
-                outfit.variable,
-                jetbrainsMono.variable
-            )}
-        >
+        <html lang="en" className="dark h-full" suppressHydrationWarning>
             <head>
-                <link
-                    rel="stylesheet"
-                    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0"
-                />
+                <ThemeScript />
             </head>
-            <body className="min-h-full font-sans">
-                <ClerkProvider>
-                {children}
+            <body className="min-h-full">
+                <ClerkProvider appearance={clerkAppearance}>
+                    <ThemeProvider>{children}</ThemeProvider>
                 </ClerkProvider>
             </body>
         </html>

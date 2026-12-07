@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { Backdrop } from "@/components/backdrop";
 import { ChatLayout } from "@/components/chat/chat-layout";
 import { Message } from "@/components/chat/message-bubble";
 import { Sidebar } from "@/components/chat/sidebar";
@@ -29,6 +30,8 @@ export default function ChatClient({
 }: ChatClientProps) {
     const router = useRouter();
     const [input, setInput] = useState("");
+    const [sidebarOpen, setSidebarOpen] = useState(true);
+    const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
     const [isStreaming, setIsStreaming] = useState(false);
     const [messages, setMessages] = useState<Message[]>(initialMessages);
     const [conversations, setConversations] = useState<Conversation[]>(initialConversations);
@@ -45,7 +48,7 @@ export default function ChatClient({
     }, [activeConversationId, initialMessages]);
 
     const handleDeleteConversation = useCallback(
-        async (convId: string) => {
+        async (convId: string): Promise<boolean> => {
             try {
                 const res = await fetch(`/api/conversations/${convId}`, {
                     method: "DELETE",
@@ -58,8 +61,10 @@ export default function ChatClient({
                         router.push(`/chat/${userId}`);
                     }
                 }
+                return res.ok;
             } catch (err) {
                 console.error("Failed to delete conversation:", err);
+                return false;
             }
         },
         [activeConvId, router, userId]
@@ -195,17 +200,20 @@ export default function ChatClient({
     }, [input, isStreaming, activeConvId, userId]);
 
     return (
-        <div className="flex h-screen w-screen overflow-hidden">
-            {/* Conversation History Sidebar */}
+        <div className="flex h-dvh w-full overflow-clip">
+            <Backdrop />
+
             <Sidebar
                 conversations={conversations}
                 activeConversationId={activeConvId}
                 onDeleteConversation={handleDeleteConversation}
                 userId={userId}
+                open={sidebarOpen}
+                mobileOpen={mobileSidebarOpen}
+                onCloseMobile={() => setMobileSidebarOpen(false)}
             />
 
-            {/* Main Chat Area */}
-            <div className="flex-1 min-w-0">
+            <div className="min-w-0 flex-1">
                 <ChatLayout
                     messages={messages}
                     inputValue={input}
@@ -213,6 +221,10 @@ export default function ChatClient({
                     onSend={sendMessage}
                     isStreaming={isStreaming}
                     userId={userId}
+                    sidebarOpen={sidebarOpen}
+                    mobileSidebarOpen={mobileSidebarOpen}
+                    onToggleSidebar={() => setSidebarOpen((v) => !v)}
+                    onToggleMobileSidebar={() => setMobileSidebarOpen((v) => !v)}
                 />
             </div>
         </div>
